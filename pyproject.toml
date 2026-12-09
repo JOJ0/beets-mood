@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "beets-mood"
+version = "0.1.0"
+description = "Derive a mood tag in beets from xtractor, vibenet, and core metadata"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11.5"
+authors = [
+    { name = "J0J0 Todos" },
+]
+keywords = ["beets", "beets-plugin", "mood", "music", "metadata", "dj"]
+classifiers = [
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Multimedia :: Sound/Audio :: Players :: MP3",
+    "License :: OSI Approved :: MIT License",
+    "Environment :: Console",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+]
+dependencies = [
+    "beets>=2.10.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/JOJ0/beets-mood"
+Repository = "https://github.com/JOJ0/beets-mood"
+Issues = "https://github.com/JOJ0/beets-mood/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["beetsplug"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
