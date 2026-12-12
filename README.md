@@ -169,6 +169,7 @@ Add a `mood:` section to your beets configuration. The defaults are:
 mood:
     auto: no
     write: no
+    comments: no
     force: no
     pretend: no
     album: no
@@ -200,6 +201,17 @@ mood:
 : Write the mood to the media file tag in addition to the database. The `-w`
   command-line flag enables this for one run; `beet -w` also enables writing
   globally.
+
+`comments`
+: Also add the mood to each track's comments, for players such as Rekordbox
+  that do not support the mood tag. The plugin puts the mood at the beginning,
+  followed by ` || ` and the existing comment. When recomputing, a leading
+  section matching the previous mood is replaced. If that mood has been
+  changed separately, the old section is kept as part of the comment.
+  Newlines in the mood and comment are replaced with spaces.
+  Comments are updated in the database; use `-w` or `write: yes` to update
+  media files too. Existing moods are skipped unless `force` is enabled. In
+  album mode, track comments are updated only when `album_items` is enabled.
 
 `force`
 : Overwrite an existing mood. Without this option, items and albums that
@@ -348,13 +360,13 @@ track tags.
 
 ## Rekordbox and other DJ software
 
-The plugin writes the standard `MOOD` tag listed above. This is the portable
-choice: the value survives moving files between computers, formats, and
-players. Rekordbox's *MyTag* is a database-only concept and is not reliably
-stored in file tags, so no file tagger can guarantee that MyTag will be
-populated automatically. A standard `mood` tag remains the safest source of
-truth; if you also use MyTag, create those tags inside Rekordbox or with a
-tool that writes to Rekordbox's database.
+The plugin writes the standard `MOOD` tag listed above, but Rekordbox does not
+read it. As a workaround, enable `comments: yes` to include the mood labels in
+the track's comments, and use `-w` to write them to the file.
+
+This does not populate Rekordbox's *MyTag* or configure its Related Tracks
+`Moods` criterion. It is not clear what Rekordbox uses for that criterion, so
+do not assume it uses the standard mood tag or the comment text.
 
 For DJ use, `taxonomy: dj` with `max_moods: 3` is a good starting point. If you
 prefer one label, set `max_moods: 1`.

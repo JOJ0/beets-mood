@@ -114,6 +114,179 @@ class TestMoodPlugin(PluginTestHelper):
         assert item["mood"] == "Party"
         assert mediafile.MediaFile(item.filepath).mood == "Party"
 
+    def test_comments_option_writes_and_replaces_generated_section(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(comments="DJ note\nAnother note || More")
+        _set_xtractor(item, mood_party=0.95)
+        item.store()
+
+        self.run_command("mood", "--write")
+        item.load()
+        assert item.comments == "Party || DJ note Another note || More"
+        assert mediafile.MediaFile(item.filepath).comments == item.comments
+
+        _set_xtractor(item, mood_party=0.1, mood_happy=0.95)
+        item.store()
+        self.run_command("mood", "--force", "--write")
+        item.load()
+        assert item.comments == "Happy || DJ note Another note || More"
+        assert mediafile.MediaFile(item.filepath).comments == item.comments
+
+        self.run_command("mood", "--force", "--write")
+        item.load()
+        assert item.comments == "Happy || DJ note Another note || More"
+
+    def test_comments_option_respects_pretend_and_database_only(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(comments="DJ note")
+        _set_xtractor(item, mood_party=0.95)
+        item.store()
+
+        self.run_command("mood", "--pretend", "--write")
+        item.load()
+        assert item.comments == "DJ note"
+        assert not item.get("mood")
+
+        self.run_command("mood", "--no-write")
+        item.load()
+        assert item.comments == "Party || DJ note"
+        assert not mediafile.MediaFile(item.filepath).comments
+
+    def test_comments_option_album_tracks(self):
+        self.config["mood"]["comments"] = True
+        album = self.add_album_fixture(track_count=2, comments="DJ note")
+        for item in album.items():
+            _set_xtractor(item, mood_party=0.95)
+            item.store()
+
+        self.run_command("mood", "--album", "--write")
+
+        for item in album.items():
+            assert item.comments == "Party || DJ note"
+            assert mediafile.MediaFile(item.filepath).comments == item.comments
+
+    def test_comments_option_skips_existing_mood_without_force(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(mood="Old Mood", comments="DJ note")
+        _set_xtractor(item, mood_party=0.95)
+        item.store()
+
+        self.run_command("mood")
+
+        item.load()
+        assert item.comments == "DJ note"
+        assert item.mood == "Old Mood"
+
+    def test_comments_option_empty_comment(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(
+            xtractor_mood_party=0.95, xtractor_mood_happy=0.8
+        )
+
+        self.run_command("mood")
+
+        item.load()
+        assert item.comments == "Party; Happy"
+
+    def test_comments_option_leaves_other_comment_text_unchanged(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(
+            comments="Before\n[beets-mood] Old [/beets-mood]\nAfter",
+            xtractor_mood_party=0.95,
+        )
+
+        self.run_command("mood", "--force")
+
+        item.load()
+        assert item.comments == (
+            "Party || Before [beets-mood] Old [/beets-mood] After"
+        )
+
+    def test_comments_option_keeps_multiline_separator_on_one_line(self):
+        self.unload_plugins()
+        self.config["mood"]["comments"] = True
+        self.config["mood"]["separator"] = "\n"
+        self.load_plugins()
+        item = self.add_item_fixture(
+            comments="DJ note", xtractor_mood_party=0.95, xtractor_mood_happy=0.8
+        )
+
+        self.run_command("mood")
+        self.run_command("mood", "--force")
+
+        item.load()
+        assert item.mood == "Party\nHappy"
+        assert item.comments == "Party Happy || DJ note"
+
+    def test_comments_option_with_pipe_mood_separator(self):
+        self.unload_plugins()
+        self.config["mood"]["comments"] = True
+        self.config["mood"]["separator"] = " || "
+        self.load_plugins()
+        item = self.add_item_fixture(
+            comments="DJ note || More",
+            xtractor_mood_party=0.95,
+            xtractor_mood_happy=0.8,
+        )
+
+        self.run_command("mood")
+        _set_xtractor(item, mood_party=0.1, mood_happy=0.95)
+        item.store()
+        self.run_command("mood", "--force")
+
+        item.load()
+        assert item.comments == "Happy || DJ note || More"
+
+    def test_comments_option_preserves_unrecognized_prefix(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(
+            mood="Old Mood", comments="DJ note || More", xtractor_mood_party=0.95
+        )
+
+        self.run_command("mood", "--force")
+
+        item.load()
+        assert item.comments == "Party || DJ note || More"
+
+    def test_comments_option_replaces_mood_without_other_comment(self):
+        self.config["mood"]["comments"] = True
+        item = self.add_item_fixture(xtractor_mood_party=0.95)
+        self.run_command("mood")
+        item.load()
+        _set_xtractor(item, mood_party=0.1, mood_happy=0.95)
+        item.store()
+
+        self.run_command("mood", "--force")
+
+        item.load()
+        assert item.comments == "Happy"
+
+    def test_comments_option_album_items_disabled(self):
+        self.unload_plugins()
+        self.config["mood"]["comments"] = True
+        self.config["mood"]["album_items"] = False
+        self.load_plugins()
+        album = self.add_album_fixture(comments="DJ note")
+        for item in album.items():
+            _set_xtractor(item, mood_party=0.95)
+            item.store()
+
+        self.run_command("mood", "--album")
+
+        album.load()
+        assert album["mood"] == "Party"
+        assert next(iter(album.items())).comments == "DJ note"
+
+    def test_comments_unchanged_by_default(self):
+        item = self.add_item_fixture(comments="DJ note")
+        _set_xtractor(item, mood_party=0.95)
+        item.store()
+
+        self.run_command("mood", "--write")
+        item.load()
+        assert item.comments == "DJ note"
+        assert mediafile.MediaFile(item.filepath).comments == "DJ note"
+
     def test_item_command_keeps_existing_without_force(self):
         item = self.add_item_fixture(mood="Old Mood")
         _set_xtractor(item, mood_party=0.95)

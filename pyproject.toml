@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "beets-mood"
-version = "0.1.0"
+version = "0.2.0"
 description = "Derive a mood tag in beets from xtractor, vibenet, and core metadata"
 readme = "README.md"
 license = "MIT"

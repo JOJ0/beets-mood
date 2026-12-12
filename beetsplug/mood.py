@@ -139,6 +139,7 @@ TAXONOMIES: dict[str, dict[str, dict[str, float]]] = {
 DEFAULT_CONFIG: dict[str, Any] = {
     "auto": False,
     "write": False,
+    "comments": False,
     "force": False,
     "pretend": False,
     "album": False,
@@ -687,6 +688,21 @@ class MoodPlugin(plugins.BeetsPlugin):
     def format_moods(self, labels: Iterable[str]) -> str:
         return self.separator.join(labels)
 
+    def _set_item_mood(self, item: Item, mood: str) -> None:
+        item["mood"] = mood
+        if self.config["comments"].get(bool):
+            separator = " || "
+            comments = " ".join((item.comments or "").splitlines())
+            old_mood = item.get("mood")
+            old_prefix = " ".join(old_mood.splitlines()) if old_mood else ""
+            if old_prefix and (
+                comments == old_prefix
+                or comments.startswith(old_prefix + separator)
+            ):
+                comments = comments[len(old_prefix) :].removeprefix(separator)
+            section = " ".join(mood.splitlines())
+            item.comments = separator.join(filter(None, (section, comments)))
+
     # -- command -----------------------------------------------------------
 
     def commands(self) -> list[ui.Subcommand]:
@@ -802,7 +818,7 @@ class MoodPlugin(plugins.BeetsPlugin):
                 self._log.info("would set mood for {} to {}", item, mood)
                 continue
 
-            item["mood"] = mood
+            self._set_item_mood(item, mood)
             item.store()
             if write:
                 item.try_write()
@@ -841,7 +857,7 @@ class MoodPlugin(plugins.BeetsPlugin):
             album.store()
             if self.album_items:
                 for item in items:
-                    item["mood"] = mood
+                    self._set_item_mood(item, mood)
                     item.store()
                     if write:
                         item.try_write()
